@@ -1,0 +1,32 @@
+import { StrictMode } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { initialState } from './state/index.ts';
+import App from './ui/App.tsx';
+
+const rootElement = document.getElementById('root');
+if (rootElement) {
+	const characterElements = document.querySelectorAll('[name=character]');
+	const pathElements = document.querySelectorAll('[name=path]');
+	const exampleElements = document.querySelectorAll('#examples a[href]');
+	const length = Math.min(characterElements.length, pathElements.length);
+	const state = initialState();
+	for (let i = 0; i < length; i++) {
+		const characterElement = characterElements[i] as HTMLInputElement;
+		const pathElement = pathElements[i] as HTMLTextAreaElement;
+		state.glyphsById[i] = {
+			character: characterElement.value,
+			value: pathElement.value,
+		};
+		state.glyphsList.push(i);
+	}
+	console.log(exampleElements)
+	for (const example of exampleElements) {
+		state.examples.push(example.getAttribute("href")!);
+	}
+	hydrateRoot(
+		rootElement,
+		<StrictMode>
+			<App initialState={state} />
+		</StrictMode>,
+	);
+}

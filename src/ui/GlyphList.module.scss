@@ -1,0 +1,9 @@
+.list {
+	list-style-type: none;
+	padding: 0;
+	margin: 0;
+	display: grid;
+	grid-template-columns: repeat(auto-fit, 150px);
+	justify-content: center;
+	gap: 8px;
+}
