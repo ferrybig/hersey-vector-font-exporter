@@ -15,7 +15,7 @@ function FontHeading() {
 			<h1>{fontName}</h1>
 			<p>
 				{glyphCount} glyphs · Vector font builder: pick a Hershey font or open your own .jhf
-				file, then export it as a WOFF2 or OTF font.
+				file, then export it as a variable WOFF2 font with every weight from Thin to Black.
 			</p>
 		</header>
 	);

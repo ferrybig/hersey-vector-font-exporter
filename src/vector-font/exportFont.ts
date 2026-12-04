@@ -1,36 +1,28 @@
 import type { Glyph } from '../state/types';
-import { type FontOptions, outlinesToFont } from './outlinesToFont';
+import { buildVariableFont, type VariableFontOptions } from './variableFont';
 
-export type FontFormat = 'otf' | 'woff2';
-
+/** Builds the variable font, with every weight from Thin to Black, as a WOFF2 file. */
 export async function exportFont(
 	glyphs: Glyph[],
-	options: FontOptions,
-	format: FontFormat,
+	options: VariableFontOptions,
 ): Promise<Uint8Array<ArrayBuffer>> {
-	const font = outlinesToFont(glyphs, options);
-	const otf = new Uint8Array(font.toArrayBuffer());
-	if (format === 'otf') return otf;
+	const ttf = buildVariableFont(glyphs, options);
 	// The encoder is a large WebAssembly module: only load it when it is needed.
 	const { compress } = await import('woff2-encoder');
-	return new Uint8Array(await compress(otf));
+	return new Uint8Array(await compress(ttf));
 }
 
-const MIME_TYPES: Record<FontFormat, string> = {
-	otf: 'font/otf',
-	woff2: 'font/woff2',
-};
+/** The file name for a family, with the axis in brackets as variable fonts are usually named. */
+export function fontFileName(familyName: string): string {
+	return `${familyName.replace(/[^\w-]+/g, '') || 'Hershey'}[wght].woff2`;
+}
 
-export function downloadFont(
-	data: Uint8Array<ArrayBuffer>,
-	fileName: string,
-	format: FontFormat,
-) {
-	const blob = new Blob([data], { type: MIME_TYPES[format] });
+export function downloadFont(data: Uint8Array<ArrayBuffer>, fileName: string) {
+	const blob = new Blob([data], { type: 'font/woff2' });
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;
-	a.download = `${fileName.replace(/[^\w-]+/g, '')}.${format}`;
+	a.download = fileName;
 	a.click();
 	setTimeout(() => URL.revokeObjectURL(url), 0);
 }

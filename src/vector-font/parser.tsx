@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { drawStroke, SvgPathPen } from './penGeometry';
+import { contoursToSvgPath, strokeContours } from './penGeometry';
 
 export interface ParsedPath {
 	id: string;
@@ -120,10 +120,9 @@ export function parsedPathToStrokes(nodes: ParsedPathNode[]): ParsedPathNode[][]
  */
 export function useParsedPathToPenSvgPath(path: ParsedPathNode[], thickness: number): string {
 	return useMemo(() => {
-		const pen = new SvgPathPen();
-		for (const stroke of parsedPathToStrokes(path)) {
-			drawStroke(pen, stroke, thickness / 2);
-		}
-		return pen.d;
+		const contours = parsedPathToStrokes(path).flatMap((stroke) =>
+			strokeContours(stroke, thickness / 2),
+		);
+		return contoursToSvgPath(contours);
 	}, [path, thickness]);
 }

@@ -18,7 +18,7 @@ import {
 	useSetAdvancedEditorMode,
 	useSetFontWeight,
 } from '../state';
-import { downloadFont, exportFont, type FontFormat } from '../vector-font/exportFont';
+import { downloadFont, exportFont, fontFileName } from '../vector-font/exportFont';
 import { familyNameFromFile, jhfToGlyphs } from '../vector-font/jhf';
 import { MAX_WEIGHT, MIN_WEIGHT, WEIGHT_NAMES, weightName } from '../vector-font/weight';
 import {
@@ -118,15 +118,11 @@ export function Nav() {
 		}
 	}
 
-	async function exportAs(format: FontFormat) {
+	async function exportWoff2() {
 		try {
 			const glyphs = glyphList.map((id) => glyphsById[id]);
-			const data = await exportFont(
-				glyphs,
-				{ familyName: fontName, weight: fontWeight },
-				format,
-			);
-			downloadFont(data, `${fontName}-${weightName(fontWeight)}`, format);
+			const data = await exportFont(glyphs, { familyName: fontName });
+			downloadFont(data, fontFileName(fontName));
 		} catch (e) {
 			console.error('Font export failed:', e);
 			alert(`Font export failed: ${e instanceof Error ? e.message : String(e)}`);
@@ -168,18 +164,10 @@ export function Nav() {
 							<button
 								type="button"
 								className={classes.dropdownLink}
-								onClick={() => exportAs('woff2')}
+								onClick={exportWoff2}
+								title="One file with every weight from Thin (100) to Black (900)"
 							>
-								<DownloadIcon /> Export as WOFF2
-							</button>
-						</li>
-						<li className={classes.dropdownItem}>
-							<button
-								type="button"
-								className={classes.dropdownLink}
-								onClick={() => exportAs('otf')}
-							>
-								<DownloadIcon /> Export as OTF
+								<DownloadIcon /> Export variable WOFF2
 							</button>
 						</li>
 					</ul>
@@ -200,7 +188,10 @@ export function Nav() {
 				</li>
 				<li className={classes.spacer} />
 				<li className={classes.navItem}>
-					<label className={classes.navAction} title="Font weight: the pen thickness">
+					<label
+						className={classes.navAction}
+						title="Preview weight: the pen thickness. The exported font contains every weight."
+					>
 						<ThicknessIcon />
 						<span className={classes.visuallyHidden}>Font weight</span>
 						<input
@@ -269,7 +260,8 @@ export function Nav() {
 					<button
 						type="button"
 						className={classes.navButtonPrimary}
-						onClick={() => exportAs('woff2')}
+						onClick={exportWoff2}
+						title="One file with every weight from Thin (100) to Black (900)"
 					>
 						<DownloadIcon /> Export WOFF2
 					</button>
