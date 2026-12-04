@@ -1,4 +1,4 @@
-import reactCompiler from 'eslint-plugin-react-compiler';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -16,11 +16,7 @@ export default tseslint.config(
 		languageOptions: {
 			parser: tseslint.parser,
 		},
-		plugins: {
-			'react-compiler': reactCompiler,
-		},
-		rules: {
-			'react-compiler/react-compiler': 'error',
-		},
 	},
+	// The rules of hooks plus the React Compiler's checks, which this plugin now carries.
+	reactHooks.configs.flat['recommended-latest'],
 );

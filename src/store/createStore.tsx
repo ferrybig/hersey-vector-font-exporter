@@ -31,6 +31,7 @@ export function createStore<T>(
 	}
 	const context = createContext<Store<T> | null>(contextValue);
 	context.displayName = name;
+	// biome-ignore lint/correctness/noComponentHookFactories: the store builder runs once per store at module level, never during a render
 	function Provider(props: Parameters<StoreBuilderWithoutInitialState<T>['Provider']>[0]) {
 		const state = useRef<Store<T> | null>(null);
 		let store = state.current;
@@ -41,7 +42,6 @@ export function createStore<T>(
 		const memoList = useMemoCache(2);
 		let result: React.ReactNode;
 		if (memoList[0] !== props.children) {
-			// eslint-disable-next-line react-compiler/react-compiler
 			memoList[0] = props.children;
 			result = memoList[1] = (
 				<context.Provider value={store}>{props.children}</context.Provider>

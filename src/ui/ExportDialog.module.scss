@@ -128,12 +128,12 @@ $accent: oklch(0.55 0.15 40);
 	background-color: $accent;
 	color: white;
 
-	&:hover:not(:disabled) {
-		background-color: oklch(0.62 0.15 40);
-		border-color: transparent;
-	}
 	&:disabled {
 		opacity: 0.5;
 		cursor: progress;
+	}
+	&:hover:not(:disabled) {
+		background-color: oklch(0.62 0.15 40);
+		border-color: transparent;
 	}
 }

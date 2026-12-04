@@ -14,7 +14,7 @@
 	composes: svgContainer;
 }
 .svgContainerLoading::after {
-	content: 'Loading...';
+	content: "Loading...";
 	position: absolute;
 	top: 50%;
 	left: 50%;
@@ -28,7 +28,7 @@
 .svg {
 	width: 100%;
 	height: auto;
-	aspect-ratio: 1/1;
+	aspect-ratio: 1 / 1;
 }
 .message {
 	text-align: left;
@@ -44,7 +44,7 @@
 .button {
 	position: absolute;
 	padding: 0em;
-	aspect-ratio: 1/1;
+	aspect-ratio: 1 / 1;
 	width: auto;
 	height: 32px;
 	font-size: 23px;

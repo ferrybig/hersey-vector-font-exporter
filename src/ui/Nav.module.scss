@@ -24,12 +24,6 @@
 	composes: navItem;
 }
 
-.navItem:hover .dropdown,
-.navItem:focus-within:not(:has(.dropdownTrigger:focus)) .dropdown,
-.navItemOpened .dropdown {
-	display: block;
-}
-
 .navBase {
 	display: inline-flex;
 	align-items: center;
@@ -146,6 +140,15 @@
 	box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
 	border-radius: 0 0 6px 6px;
 	z-index: 1000;
+}
+
+/* Open a menu on hover, on keyboard focus inside it, or when clicked open. */
+.navItemOpened .dropdown,
+.navItem:hover .dropdown {
+	display: block;
+}
+.navItem:focus-within:not(:has(.dropdownTrigger:focus)) .dropdown {
+	display: block;
 }
 
 .dropdownItem {

@@ -7,6 +7,7 @@ export function makeAction<T, Args extends any[]>(
 	{ context }: StoreBuilderContext<T>,
 	reducer: (state: T, ...args: Args) => T,
 ): UseAction<T, Args> {
+	// biome-ignore lint/correctness/noComponentHookFactories: the store builder runs once per store at module level, never during a render
 	function useAction() {
 		const memoList = useMemoCache(2);
 		const contextValue = use(context);
@@ -15,7 +16,6 @@ export function makeAction<T, Args extends any[]>(
 		if (memoList[0] === contextValue) {
 			callback = memoList[1];
 		} else {
-			// eslint-disable-next-line react-compiler/react-compiler
 			memoList[0] = contextValue;
 			callback = memoList[1] = (...args: Args) => {
 				contextValue.setState((currentState) => reducer(currentState, ...args));
@@ -41,6 +41,7 @@ export function makeSelector<T, U, A extends any[]>(
 	reducer: (state: T, ...args: A) => U,
 ): UseSelector<T, U, A> {
 	const context = store.context;
+	// biome-ignore lint/correctness/noComponentHookFactories: the store builder runs once per store at module level, never during a render
 	function useSelector(...args: A): U {
 		const memoList = useMemoCache(2);
 		const state = use(context);
@@ -49,7 +50,6 @@ export function makeSelector<T, U, A extends any[]>(
 		if (memoList[0] === args) {
 			hook = memoList[1];
 		} else if (shallowEquals(memoList[0], args)) {
-			// eslint-disable-next-line react-compiler/react-compiler
 			memoList[0] = args;
 			hook = memoList[1];
 		} else {
@@ -63,11 +63,11 @@ export function makeSelector<T, U, A extends any[]>(
 }
 
 export function makeReset<T>(store: StoreBuilderContext<T>): UseReset {
+	// biome-ignore lint/correctness/noComponentHookFactories: the store builder runs once per store at module level, never during a render
 	function useReset() {
 		const memoList = useMemoCache(2);
 		const state = use(store.context);
 		if (memoList[0] !== state) {
-			// eslint-disable-next-line react-compiler/react-compiler
 			memoList[0] = state;
 			memoList[1] = () => {
 				state?.resetState();
