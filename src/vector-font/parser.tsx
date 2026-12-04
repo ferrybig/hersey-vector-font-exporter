@@ -1,6 +1,5 @@
-import { useEffect, useMemo } from 'react';
-import { type Outline, type Point, unionOutlines } from '../outline';
-import { strokeToOutline } from '../outline/stroke';
+import { useMemo } from 'react';
+import { drawStroke, SvgPathPen } from './penGeometry';
 
 export interface ParsedPath {
 	id: string;
@@ -98,40 +97,33 @@ export function useParsedPathToSvgPath(
 		return svg;
 	}, [path, everythingIsAStroke]);
 }
-export function useParsedPathToOutline(path: ParsedPathNode[], thickness: number): {outline: Outline[], outlineError: Error | null} {
-	return useMemo(() => {
-		// Simple outline generation by offsetting points perpendicular to the path direction
-		try {
-			const outlines: Outline[] = [];
-			const stroke: Point[] = [];
-			for (let i = 0; i < path.length; i++) {
-				if (!path[i].stroke) {
-					if (stroke.length > 1) {
-						outlines.push(
-							...strokeToOutline(stroke, {
-								strokeWidth: thickness,
-								lineCap: 'round',
-								lineJoin: 'round',
-							}),
-						);
-					}
-					stroke.length = 0;
-				}
-				stroke.push({ x: path[i].x, y: path[i].y });
-			}
-			if (stroke.length > 1) {
-				outlines.push(
-					...strokeToOutline(stroke, {
-						strokeWidth: thickness,
-						lineCap: 'round',
-						lineJoin: 'round',
-					}),
-				);
-			}
-			return { outline: unionOutlines(outlines), outlineError: null };
-		} catch (e) {
-			console.error('Error generating outline:', e);
-			return { outline: [], outlineError: e instanceof Error ? e : new Error(String(e)) };
+/**
+ * Splits a parsed Hershey path into its pen-down strokes. A stroke of a single point is a dot.
+ */
+export function parsedPathToStrokes(nodes: ParsedPathNode[]): ParsedPathNode[][] {
+	const strokes: ParsedPathNode[][] = [];
+	let current: ParsedPathNode[] = [];
+	for (const node of nodes) {
+		if (!node.stroke && current.length > 0) {
+			strokes.push(current);
+			current = [];
 		}
+		current.push(node);
+	}
+	if (current.length > 0) strokes.push(current);
+	return strokes;
+}
+
+/**
+ * The glyph as drawn with a round pen of the given thickness, as an SVG path to fill with the
+ * nonzero rule. It uses the same geometry as the font export.
+ */
+export function useParsedPathToPenSvgPath(path: ParsedPathNode[], thickness: number): string {
+	return useMemo(() => {
+		const pen = new SvgPathPen();
+		for (const stroke of parsedPathToStrokes(path)) {
+			drawStroke(pen, stroke, thickness / 2);
+		}
+		return pen.d;
 	}, [path, thickness]);
 }

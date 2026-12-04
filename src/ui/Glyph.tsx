@@ -9,7 +9,7 @@ import {
 	useUpdateGlyphValue,
 } from '../state';
 import {
-	useParsedPathToOutline,
+	useParsedPathToPenSvgPath,
 	useParsedPathToSvgPath,
 	useParsePath,
 } from '../vector-font/parser';
@@ -35,10 +35,7 @@ export function Glyph({ itemId }: Glyph) {
 
 	//const hersheyMoveCommands = useParsedPathToSvgPath(parsed.nodes, true);
 	const hersheyLineCommands = useParsedPathToSvgPath(parsed.nodes, false);
-	const { outline, outlineError } = useParsedPathToOutline(parsed.nodes, renderThickness);
-	const outlinePath = outline
-		.map((o) => `M${o.map((point) => `${Number(point.x)} ${Number(point.y)}`).join('L')}Z`)
-		.join(' ');
+	const penPath = useParsedPathToPenSvgPath(parsed.nodes, renderThickness);
 
 	const valueRef = useRef<HTMLTextAreaElement>(null);
 	useLayoutEffect(() => {
@@ -47,13 +44,13 @@ export function Glyph({ itemId }: Glyph) {
 	const deleteGlyph = useDeleteGlyphById();
 	const maximizedGlyphId = useSetMaximizedGlyphId();
 
-	const errorToShow = parsed.error ?? outlineError;
+	const errorToShow = parsed.error;
 	return (
 		<div className={classes.root}>
 			<div className={isLoading ? classes.svgContainerLoading : classes.svgContainer}>
 				<svg className={classes.svg} viewBox="-20 -20 40 40" role="presentation" ref={svgRef}>
 					<g>
-						<path d={outlinePath} fillRule="evenodd" stroke="none" fill="black" />
+						<path d={penPath} fillRule="nonzero" stroke="none" fill="black" />
 						<path
 							d={hersheyLineCommands}
 							stroke={'white'}
