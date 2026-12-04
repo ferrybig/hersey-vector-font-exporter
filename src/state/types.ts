@@ -1,7 +1,10 @@
-// Shared state types - can be imported by both client and server code
+export interface Glyph {
+	character: string;
+	value: string;
+}
 export interface State {
 	glyphsList: number[];
-	glyphsById: Record<number, { character: string; value: string }>;
+	glyphsById: Record<number, Glyph>;
 	renderThickness: number;
 	advancedEditorMode: boolean;
 	maximizedGlyphId: number | null;

@@ -1,5 +1,18 @@
 import { type SyntheticEvent, useEffect, useMemo, useReducer } from 'react';
-import { useExamples, useRenderThickness, useReset, useSetRenderThickness } from '../state';
+import {
+	useExamples,
+	useGlyphList,
+	useGlyphsById,
+	useRenderThickness,
+	useReset,
+	useSetRenderThickness,
+} from '../state';
+import {
+	downloadFont,
+	exportFont,
+	type FontFormat,
+	familyNameFromLocation,
+} from '../vector-font/exportFont';
 import classes from './Nav.module.scss';
 
 export function Nav() {
@@ -7,6 +20,8 @@ export function Nav() {
 	const reset = useReset();
 	const setRenderThickness = useSetRenderThickness();
 	const renderThickness = useRenderThickness();
+	const glyphList = useGlyphList();
+	const glyphsById = useGlyphsById();
 	const [openedMenu, updateOpenedMenu] = useReducer<number | null, [number | null]>((state, action) => action === state ? null : action, null);
 	const examplesJSX = useMemo(() => {
 		return pages.map((page) => {
@@ -46,6 +61,18 @@ export function Nav() {
 		//}
 	}
 
+	async function exportAs(format: FontFormat) {
+		try {
+			const familyName = familyNameFromLocation(location.pathname);
+			const glyphs = glyphList.map((id) => glyphsById[id]);
+			const data = await exportFont(glyphs, { familyName, thickness: renderThickness }, format);
+			downloadFont(data, familyName, format);
+		} catch (e) {
+			console.error('Font export failed:', e);
+			alert(`Font export failed: ${e instanceof Error ? e.message : String(e)}`);
+		}
+	}
+
 	return (
 		<ul className={classes.nav}>
 			<li className={openedMenu === 1 ? classes.navItemOpened : classes.navItem}>
@@ -73,8 +100,13 @@ export function Nav() {
 						</button>
 					</li>
 					<li className={classes.dropdownItem}>
-						<button type="button" className={classes.dropdownLink} onClick={() => {}}>
-							Export
+						<button type="button" className={classes.dropdownLink} onClick={() => exportAs('otf')}>
+							Export as OTF
+						</button>
+					</li>
+					<li className={classes.dropdownItem}>
+						<button type="button" className={classes.dropdownLink} onClick={() => exportAs('woff2')}>
+							Export as WOFF2
 						</button>
 					</li>
 				</ul>

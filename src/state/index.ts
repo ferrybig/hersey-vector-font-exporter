@@ -114,7 +114,8 @@ export const useGlyphById = makeSelector(
 	store,
 	(state: State, itemId: number) => state.glyphsById[itemId],
 );
-export const useRenderThickness = makeSelector(store, (state: State) => state.renderThickness);
+export const useGlyphsById = makeSelector(store, (state: State) => state.glyphsById);
+export const useRenderThickness =makeSelector(store, (state: State) => state.renderThickness);
 export const useAdvancedEditorMode = makeSelector(
 	store,
 	(state: State) => state.advancedEditorMode,
