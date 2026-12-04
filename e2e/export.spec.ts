@@ -64,3 +64,31 @@ test('exports a monospace font in which every glyph is equally wide', async ({ p
 	await download.click();
 	expect((await downloadPromise).suggestedFilename()).toBe('HersheyFuturalMono[wght].woff2');
 });
+
+test('combines fonts into one family with a unicode-range per file', async ({ page }) => {
+	await page.goto('/font-futural.html');
+	await page.getByRole('button', { name: 'Export WOFF2' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByText('Add characters from other Hershey fonts').click();
+	const greek = dialog.getByRole('checkbox', { name: /^Greek\b/ });
+	await greek.check();
+	// Greek repeats the ASCII letters Futural has; it adds only its own.
+	await expect(dialog.getByText(/^\+\d+$/)).toBeVisible();
+
+	const css = dialog.locator('pre code');
+	await expect(css).toContainText("src: url('HersheyGreek[wght].woff2')");
+	await expect(css).toContainText('unicode-range: U+');
+	const sample = dialog.getByRole('textbox', { name: /Sample text/ });
+	await expect(sample).toHaveValue(/Ω|α/);
+
+	const download = dialog.getByRole('button', { name: /^Download HersheyFutural-fonts\.zip/ });
+	await expect(download).toBeEnabled();
+	const downloadPromise = page.waitForEvent('download');
+	await download.click();
+	const file = await downloadPromise;
+	expect(file.suggestedFilename()).toBe('HersheyFutural-fonts.zip');
+	const bytes = fs.readFileSync(await file.path()).toString('latin1');
+	for (const name of ['HersheyFutural[wght].woff2', 'HersheyGreek[wght].woff2', 'fonts.css']) {
+		expect(bytes).toContain(name);
+	}
+});

@@ -15,13 +15,18 @@ export async function exportFont(
 	return new Uint8Array(await compress(ttf));
 }
 
-/** The file name for a family, with the axis in brackets as variable fonts are usually named. */
-export function fontFileName(familyName: string): string {
-	return `${familyName.replace(/[^\w-]+/g, '') || 'Hershey'}[wght].woff2`;
+/** A family name as a file name, such as HersheyFutural. */
+export function fileStem(familyName: string): string {
+	return familyName.replace(/[^\w-]+/g, '') || 'Hershey';
 }
 
-export function downloadFont(data: Uint8Array<ArrayBuffer>, fileName: string) {
-	const blob = new Blob([data], { type: 'font/woff2' });
+/** The file name for a family, with the axis in brackets as variable fonts are usually named. */
+export function fontFileName(familyName: string): string {
+	return `${fileStem(familyName)}[wght].woff2`;
+}
+
+export function downloadFile(data: Uint8Array<ArrayBuffer>, fileName: string, type: string) {
+	const blob = new Blob([data], { type });
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;

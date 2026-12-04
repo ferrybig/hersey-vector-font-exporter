@@ -281,6 +281,7 @@ export function Nav() {
 				<ExportDialog
 					glyphs={glyphs}
 					familyName={fontName}
+					examples={pages}
 					initialWeight={fontWeight}
 					onClose={() => setExporting(false)}
 				/>
