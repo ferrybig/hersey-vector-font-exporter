@@ -23,22 +23,14 @@ const MIME_TYPES: Record<FontFormat, string> = {
 
 export function downloadFont(
 	data: Uint8Array<ArrayBuffer>,
-	familyName: string,
+	fileName: string,
 	format: FontFormat,
 ) {
 	const blob = new Blob([data], { type: MIME_TYPES[format] });
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement('a');
 	a.href = url;
-	a.download = `${familyName.replace(/[^\w-]+/g, '')}.${format}`;
+	a.download = `${fileName.replace(/[^\w-]+/g, '')}.${format}`;
 	a.click();
 	setTimeout(() => URL.revokeObjectURL(url), 0);
-}
-
-/** Derives a family name from the example page that is open, such as font-futural.html. */
-export function familyNameFromLocation(pathname: string): string {
-	const match = /font-([^/]+)\.html$/.exec(pathname);
-	if (!match) return 'Hershey';
-	const name = match[1].replace(/_/g, ' ');
-	return `Hershey ${name.charAt(0).toUpperCase()}${name.slice(1)}`;
 }

@@ -25,5 +25,7 @@ export default defineConfig({
 	appType: 'mpa',
 	test: {
 		setupFiles: './src/entry-test.ts',
+		// e2e/ holds Playwright browser tests: run them with npm run test:e2e.
+		exclude: ['**/node_modules/**', 'e2e/**'],
 	},
 });

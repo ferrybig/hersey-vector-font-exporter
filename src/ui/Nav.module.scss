@@ -1,10 +1,20 @@
+.bar {
+	position: sticky;
+	top: 0;
+	z-index: 100;
+	background-color: #333;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
 .nav {
 	list-style: none;
 	margin: 0;
-	padding: 0;
+	padding: 0 0.5rem;
 	display: flex;
+	flex-wrap: wrap;
 	background-color: #333;
 	align-items: center;
+	gap: 0.25rem;
 }
 
 .navItem {
@@ -19,28 +29,105 @@
 .navItemOpened .dropdown {
 	display: block;
 }
+
 .navBase {
-	display: block;
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
 	color: white;
 	text-decoration: none;
-	padding: 1rem 1.5rem;
+	padding: 0.75rem 1rem;
 	background: none;
 	border: none;
+	border-radius: 0;
 	font-size: 1rem;
+	font-weight: 500;
 	font-family: inherit;
-}
-.navAction {
-	composes: navBase;
-	display: flex;
-	flex-direction: column;
+	line-height: 1.5;
 }
 
-.navLink, .dropdownTrigger {
+.navAction {
+	composes: navBase;
+	cursor: pointer;
+}
+
+.navInput {
+	width: 8rem;
+	accent-color: oklch(0.65 0.15 40);
+}
+
+.navValue {
+	display: inline-flex;
+	gap: 0.35em;
+	font-size: 0.9rem;
+	color: #ccc;
+}
+.navValueNumber {
+	/* A fixed width, so the box does not depend on which digits it shows. */
+	width: 3.2ch;
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+.navValueName {
+	display: inline-grid;
+	justify-items: start;
+
+	& > * {
+		grid-area: 1 / 1;
+	}
+}
+.navValueSizer {
+	visibility: hidden;
+}
+
+.navLink,
+.dropdownTrigger {
 	composes: navBase;
 	cursor: pointer;
 
 	&:hover {
 		background-color: #555;
+		color: white;
+	}
+}
+
+.iconButton {
+	composes: navBase;
+	cursor: pointer;
+	padding: 0.5rem;
+	border-radius: 6px;
+
+	&:hover {
+		background-color: #555;
+		color: white;
+	}
+}
+.iconButtonActive {
+	composes: iconButton;
+	background-color: #555;
+	box-shadow: inset 0 0 0 1px #888;
+}
+
+.navButton {
+	composes: navBase;
+	cursor: pointer;
+	padding: 0.4rem 0.9rem;
+	border-radius: 6px;
+	border: 1px solid #666;
+
+	&:hover {
+		background-color: #555;
+		border-color: #888;
+	}
+}
+.navButtonPrimary {
+	composes: navButton;
+	background-color: oklch(0.55 0.15 40);
+	border-color: transparent;
+
+	&:hover {
+		background-color: oklch(0.62 0.15 40);
+		border-color: transparent;
 	}
 }
 
@@ -51,12 +138,13 @@
 	left: 0;
 	list-style: none;
 	margin: 0;
-	padding: 0;
+	padding: 0.25rem 0;
 	background-color: #444;
-	min-width: 200px;
+	min-width: 220px;
 	max-height: 70vh;
 	overflow-y: auto;
 	box-shadow: 0 8px 16px rgba(0, 0, 0, 0.2);
+	border-radius: 0 0 6px 6px;
 	z-index: 1000;
 }
 
@@ -65,26 +153,50 @@
 	padding: 0;
 }
 
+.dropdownSeparator {
+	border: none;
+	border-top: 1px solid #666;
+	margin: 0.25rem 0;
+}
+
 .dropdownLink {
-	display: block;
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
 	width: 100%;
 	color: white;
 	text-decoration: none;
-	padding: 0.75rem 1.5rem;
+	padding: 0.6rem 1.25rem;
 	cursor: pointer;
 	background: none;
 	border: none;
+	border-radius: 0;
 	font-size: 0.95rem;
+	font-weight: 400;
 	font-family: inherit;
 	text-align: left;
 	box-sizing: border-box;
 
 	&:hover {
 		background-color: #555;
+		color: white;
 	}
+}
+.dropdownLinkCurrent {
+	composes: dropdownLink;
+	font-weight: 600;
+	box-shadow: inset 3px 0 0 oklch(0.65 0.15 40);
 }
 
 .spacer {
 	flex-grow: 1;
 }
 
+.visuallyHidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}

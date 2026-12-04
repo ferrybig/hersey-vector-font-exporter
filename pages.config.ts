@@ -1,10 +1,7 @@
 import fs from 'node:fs/promises';
 import { initialState, type State } from './src/state/types.ts';
+import { familyNameFromFile, jhfToGlyphs } from './src/vector-font/jhf.ts';
 
-async function processDataFile(path: string): Promise<string[]> {
-	const content = await fs.readFile(path, 'utf-8');
-	return content.split('\n').filter(line => line.length > 0);
-}
 async function processJson(path: string): Promise<string[]> {
 	try {
 		const content = await fs.readFile(path, 'utf-8');
@@ -17,15 +14,13 @@ async function processJson(path: string): Promise<string[]> {
 	}
 }
 async function processFile(path: string): Promise<State> {
-	const dataArrayPromise = processDataFile(path);
-	const charactersArray = await processJson(path.replace('.jhf', '.json'));
+	const textPromise = fs.readFile(path, 'utf-8');
+	const characters = await processJson(path.replace('.jhf', '.json'));
+	const glyphs = jhfToGlyphs(await textPromise, characters.length > 0 ? characters : undefined);
 	const state = initialState();
-	const dataArray = await dataArrayPromise;
-	for (let i = 0; i < dataArray.length; i++) {
-		state.glyphsById[i] = {
-			character: charactersArray[i] || '',
-			value: dataArray[i],
-		};
+	state.fontName = familyNameFromFile(path);
+	for (let i = 0; i < glyphs.length; i++) {
+		state.glyphsById[i] = glyphs[i];
 		state.glyphsList.push(i);
 	}
 	return state;

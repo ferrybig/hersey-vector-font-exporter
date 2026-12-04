@@ -1,6 +1,7 @@
 // Client-only state management (uses React hooks)
 import { createStore, makeAction, makeReset, makeSelector } from '../store';
-import type { State } from './types';
+import { weightToThickness } from '../vector-font/weight';
+import type { Glyph, State } from './types';
 
 // Re-export shared types
 export type { State } from './types';
@@ -92,10 +93,10 @@ export const useMaximizeGlyph = makeAction(store, (state: State, itemId: number 
 		maximizedGlyphId: itemId,
 	};
 });
-export const useSetRenderThickness = makeAction(store, (state: State, renderThickness: number) => {
+export const useSetFontWeight = makeAction(store, (state: State, fontWeight: number) => {
 	return {
 		...state,
-		renderThickness,
+		fontWeight,
 	};
 });
 export const useSetAdvancedEditorMode = makeAction(
@@ -107,6 +108,18 @@ export const useSetAdvancedEditorMode = makeAction(
 		};
 	},
 );
+/** Replaces all glyphs, for example with a font the user opened. */
+export const useLoadFont = makeAction(store, (state: State, fontName: string, glyphs: Glyph[]) => {
+	const glyphsById: Record<number, Glyph> = {};
+	for (let i = 0; i < glyphs.length; i++) glyphsById[i] = glyphs[i];
+	return {
+		...state,
+		fontName,
+		glyphsById,
+		glyphsList: glyphs.map((_, i) => i),
+		maximizedGlyphId: null,
+	};
+});
 export const useReset = makeReset(store);
 
 export const useGlyphList = makeSelector(store, (state: State) => state.glyphsList);
@@ -114,8 +127,13 @@ export const useGlyphById = makeSelector(
 	store,
 	(state: State, itemId: number) => state.glyphsById[itemId],
 );
+export const useFontName = makeSelector(store, (state: State) => state.fontName);
 export const useGlyphsById = makeSelector(store, (state: State) => state.glyphsById);
-export const useRenderThickness =makeSelector(store, (state: State) => state.renderThickness);
+export const useFontWeight = makeSelector(store, (state: State) => state.fontWeight);
+/** The pen thickness in Hershey units for the chosen weight. */
+export const useRenderThickness = makeSelector(store, (state: State) =>
+	weightToThickness(state.fontWeight),
+);
 export const useAdvancedEditorMode = makeSelector(
 	store,
 	(state: State) => state.advancedEditorMode,

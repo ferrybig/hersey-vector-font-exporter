@@ -1,7 +1,9 @@
 import opentype from 'opentype.js';
 import type { Glyph } from '../state/types';
 import { type ParsedPathNode, parsedPathToStrokes, parsePath } from './parser';
+import { characterCodePoint } from './characters';
 import { drawStroke, type PenPoint } from './penGeometry';
+import { weightName, weightToThickness } from './weight';
 
 /** Hershey occidental fonts are drawn on a grid of roughly -16..16, with y pointing down. */
 const HERSHEY_EM = 32;
@@ -12,9 +14,8 @@ const SCALE = UNITS_PER_EM / HERSHEY_EM;
 
 export interface FontOptions {
 	familyName: string;
-	styleName?: string;
-	/** Pen width in Hershey units, the same value as the render thickness slider. */
-	thickness: number;
+	/** The weight class, 100 (Thin) to 900 (Black); it sets the pen thickness and the style name. */
+	weight: number;
 }
 
 /**
@@ -22,7 +23,7 @@ export interface FontOptions {
  * Throws if the Hershey data cannot be parsed.
  */
 export function hersheyToFontGlyph(glyph: Glyph, thickness: number): opentype.Glyph | null {
-	const codePoint = glyph.character.codePointAt(0);
+	const codePoint = characterCodePoint(glyph.character);
 	if (codePoint === undefined) return null;
 
 	const parsed = parsePath(glyph.value);
@@ -66,7 +67,7 @@ export function outlinesToFont(glyphs: Glyph[], options: FontOptions): opentype.
 	const fontGlyphs = [notdefGlyph];
 	const seen = new Set<number>();
 	for (const glyph of glyphs) {
-		const fontGlyph = hersheyToFontGlyph(glyph, options.thickness);
+		const fontGlyph = hersheyToFontGlyph(glyph, weightToThickness(options.weight));
 		if (!fontGlyph || fontGlyph.unicode === undefined || seen.has(fontGlyph.unicode)) continue;
 		seen.add(fontGlyph.unicode);
 		fontGlyphs.push(fontGlyph);
@@ -74,7 +75,9 @@ export function outlinesToFont(glyphs: Glyph[], options: FontOptions): opentype.
 
 	return new opentype.Font({
 		familyName: options.familyName,
-		styleName: options.styleName ?? 'Regular',
+		styleName: weightName(options.weight),
+		// The typings say string, but opentype.js writes this number into OS/2 usWeightClass.
+		weightClass: Math.round(options.weight) as unknown as string,
 		unitsPerEm: UNITS_PER_EM,
 		ascender: Math.round((HERSHEY_BASELINE + HERSHEY_EM / 2) * SCALE),
 		descender: -Math.round((HERSHEY_EM / 2 - HERSHEY_BASELINE) * SCALE),

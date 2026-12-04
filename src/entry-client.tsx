@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { initialState } from './state/index.ts';
 import App from './ui/App.tsx';
+import { familyNameFromFile } from './vector-font/jhf.ts';
 
 const rootElement = document.getElementById('root');
 if (rootElement) {
@@ -10,6 +11,7 @@ if (rootElement) {
 	const exampleElements = document.querySelectorAll('#examples a[href]');
 	const length = Math.min(characterElements.length, pathElements.length);
 	const state = initialState();
+	state.fontName = familyNameFromFile(location.pathname);
 	for (let i = 0; i < length; i++) {
 		const characterElement = characterElements[i] as HTMLInputElement;
 		const pathElement = pathElements[i] as HTMLTextAreaElement;
@@ -19,7 +21,6 @@ if (rootElement) {
 		};
 		state.glyphsList.push(i);
 	}
-	console.log(exampleElements)
 	for (const example of exampleElements) {
 		state.examples.push(example.getAttribute("href")!);
 	}
