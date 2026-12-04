@@ -55,6 +55,33 @@ $accent: oklch(0.55 0.15 40);
 	opacity: 0.75;
 }
 
+.spacing {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1.5rem;
+	margin: 1rem 0 0;
+	padding: 0;
+	border: none;
+
+	legend {
+		float: left;
+		margin-right: 0.5rem;
+		padding: 0;
+	}
+	label {
+		display: inline-flex;
+		align-items: baseline;
+		gap: 0.4rem;
+		cursor: pointer;
+	}
+	small {
+		opacity: 0.7;
+	}
+	input {
+		accent-color: $accent;
+	}
+}
+
 .controls {
 	display: flex;
 	flex-wrap: wrap;
@@ -111,6 +138,8 @@ $accent: oklch(0.55 0.15 40);
 
 .button {
 	display: inline-flex;
+	flex-shrink: 0;
+	white-space: nowrap;
 	align-items: center;
 	gap: 0.5rem;
 	padding: 0.45rem 1rem;

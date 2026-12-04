@@ -1,5 +1,6 @@
 import type { Glyph } from '../state/types';
 import { characterCodePoint } from './characters';
+import { computeKerning, type KerningGlyph, type KerningPair } from './kerning';
 import { parsedPathToStrokes, parsePath } from './parser';
 import { type Contour, strokeContours } from './penGeometry';
 import { BinaryWriter, tableChecksum } from './sfnt/BinaryWriter';
@@ -44,9 +45,20 @@ const FIRST_INSTANCE_NAME_ID = 257;
 /** The flag on a glyph's first point that tells rasterizers its contours overlap. */
 const OVERLAP_SIMPLE = 0x40;
 
+/**
+ * Proportional fonts keep each glyph's own width and kern pairs like AV, for body text.
+ * Monospace fonts put every glyph in a cell as wide as the widest, for code and tables.
+ */
+export type Spacing = 'proportional' | 'monospace';
+
 export interface VariableFontOptions {
 	familyName: string;
+	/** Proportional by default. */
+	spacing?: Spacing;
 }
+
+/** The most kerning pairs stored: enough for any Hershey font, and well within GPOS limits. */
+const MAX_KERNING_PAIRS = 12000;
 
 /** A glyph outline in font units, with TrueType's clockwise outer contours. */
 export interface GlyphOutline {
@@ -54,19 +66,35 @@ export interface GlyphOutline {
 	advanceWidth: number;
 }
 
-/** Draws a Hershey glyph with a pen of the given thickness, in font units. */
-export function hersheyGlyphOutline(value: string, thickness: number): GlyphOutline {
+/** The distance between a Hershey glyph's side bearings, in Hershey units. */
+function hersheyWidth(value: string): number {
+	const parsed = parsePath(value);
+	// parsePath calls the left and right hand side bearings x and y.
+	return parsed.y - parsed.x;
+}
+
+/**
+ * Draws a Hershey glyph with a pen of the given thickness, in font units. With a cell width (in
+ * Hershey units) the glyph is centred in a cell that wide, for monospace fonts; a wider glyph is
+ * squeezed to fit. Only the centre line is squeezed, so the pen stays round.
+ */
+export function hersheyGlyphOutline(
+	value: string,
+	thickness: number,
+	cellWidth?: number,
+): GlyphOutline {
 	const parsed = parsePath(value);
 	if (parsed.error && parsed.nodes.length === 0) throw parsed.error;
-	// parsePath calls the left and right hand side bearings x and y.
-	const left = parsed.x;
-	const right = parsed.y;
+	const width = hersheyWidth(value);
+	const cell = cellWidth ?? width;
+	const squeeze = cellWidth !== undefined && width > cellWidth ? cellWidth / width : 1;
+	const centre = (parsed.x + parsed.y) / 2;
 	const radius = thickness / 2;
 	const contours = parsedPathToStrokes(parsed.nodes).flatMap((stroke) =>
 		strokeContours(
 			// Shift by the pen radius so thicker pens keep the original spacing between strokes.
 			stroke.map((node) => ({
-				x: (node.x - left + radius) * SCALE,
+				x: ((node.x - centre) * squeeze + cell / 2 + radius) * SCALE,
 				y: (HERSHEY_BASELINE - node.y) * SCALE,
 			})),
 			radius * SCALE,
@@ -79,7 +107,7 @@ export function hersheyGlyphOutline(value: string, thickness: number): GlyphOutl
 	);
 	return {
 		contours,
-		advanceWidth: Math.max(0, Math.round((right - left + thickness) * SCALE)),
+		advanceWidth: Math.max(0, Math.round((cell + thickness) * SCALE)),
 	};
 }
 
@@ -127,49 +155,74 @@ export function buildVariableFont(
 	glyphs: Glyph[],
 	options: VariableFontOptions,
 ): Uint8Array<ArrayBuffer> {
-	const fontGlyphs = collectGlyphs(glyphs);
+	const monospace = options.spacing === 'monospace';
+	const unique = uniqueGlyphs(glyphs);
+	const fontGlyphs = collectGlyphs(unique, monospace);
 	const names = makeNames(options.familyName);
+	// A monospace font keeps every glyph in its cell: no kerning.
+	const kerning = monospace ? [] : computeKerning(unique);
 	const glyf = makeGlyfAndLoca(fontGlyphs);
 	const tables: Record<string, Uint8Array> = {
 		head: makeHead(fontGlyphs),
 		hhea: makeHhea(fontGlyphs),
 		maxp: makeMaxp(fontGlyphs),
-		'OS/2': makeOs2(fontGlyphs),
+		'OS/2': makeOs2(fontGlyphs, monospace, kerning.length > 0),
 		hmtx: makeHmtx(fontGlyphs),
 		cmap: makeCmap(fontGlyphs),
 		loca: glyf.loca,
 		glyf: glyf.glyf,
 		name: makeName(names),
-		post: makePost(),
+		post: makePost(monospace),
 		fvar: makeFvar(),
 		avar: makeAvar(),
 		gvar: makeGvar(fontGlyphs),
 		HVAR: makeHvar(fontGlyphs),
 		STAT: makeStat(),
 	};
+	if (kerning.length > 0) tables.GPOS = makeGpos(fontGlyphs, kerning);
 	return writeSfnt(tables);
 }
 
-function collectGlyphs(glyphs: Glyph[]): FontGlyph[] {
-	const thicknesses = MASTERS.map(standardWeightThickness);
-	// The .notdef glyph is required and must be the first glyph.
-	const notdef: FontGlyph = {
-		masters: thicknesses.map(() => ({ contours: [], advanceWidth: UNITS_PER_EM / 2 })),
-	};
-	const byCodePoint = new Map<number, FontGlyph>();
+/** The glyphs that have a character, the first one for each character. */
+function uniqueGlyphs(glyphs: Glyph[]): KerningGlyph[] {
+	const byCodePoint = new Map<number, KerningGlyph>();
 	for (const glyph of glyphs) {
 		const codePoint = characterCodePoint(glyph.character);
 		if (codePoint === undefined || byCodePoint.has(codePoint)) continue;
-		byCodePoint.set(codePoint, {
-			codePoint,
-			masters: thicknesses.map((t) => hersheyGlyphOutline(glyph.value, t)),
-		});
+		byCodePoint.set(codePoint, { codePoint, value: glyph.value });
 	}
 	// In code point order, so runs of characters get runs of glyph ids in the cmap.
-	const sorted = [...byCodePoint.values()].sort(
-		(a, b) => (a.codePoint ?? 0) - (b.codePoint ?? 0),
-	);
-	return [notdef, ...sorted];
+	return [...byCodePoint.values()].sort((a, b) => a.codePoint - b.codePoint);
+}
+
+/**
+ * The cell of a monospace font: wide enough for most glyphs (85% of them), so the few very wide
+ * ones, like W, M and @, are squeezed a little rather than spreading out every other glyph.
+ */
+function monospaceCellWidth(glyphs: KerningGlyph[]): number {
+	const widths = glyphs.map((g) => hersheyWidth(g.value)).sort((a, b) => a - b);
+	if (widths.length === 0) return 0;
+	return widths[Math.min(widths.length - 1, Math.floor(widths.length * 0.85))];
+}
+
+function collectGlyphs(glyphs: KerningGlyph[], monospace: boolean): FontGlyph[] {
+	const thicknesses = MASTERS.map(standardWeightThickness);
+	const cellWidth = monospace ? monospaceCellWidth(glyphs) : undefined;
+	// The .notdef glyph is required and must be the first glyph.
+	const notdef: FontGlyph = {
+		masters: thicknesses.map((t) => ({
+			contours: [],
+			advanceWidth:
+				cellWidth === undefined ? UNITS_PER_EM / 2 : Math.round((cellWidth + t) * SCALE),
+		})),
+	};
+	return [
+		notdef,
+		...glyphs.map(({ codePoint, value }) => ({
+			codePoint,
+			masters: thicknesses.map((t) => hersheyGlyphOutline(value, t, cellWidth)),
+		})),
+	];
 }
 
 function defaultOutline(glyph: FontGlyph): GlyphOutline {
@@ -270,7 +323,7 @@ function characterTop(glyphs: FontGlyph[], character: string, fallback: number):
 	return box ? box.yMax : fallback;
 }
 
-function makeOs2(glyphs: FontGlyph[]): Uint8Array {
+function makeOs2(glyphs: FontGlyph[], monospace: boolean, kerned: boolean): Uint8Array {
 	const widths = glyphs.map((g) => defaultOutline(g).advanceWidth).filter((w) => w > 0);
 	const codePoints = glyphs.flatMap((g) => (g.codePoint === undefined ? [] : [g.codePoint]));
 	const extremes = allMastersBounds(glyphs);
@@ -293,7 +346,8 @@ function makeOs2(glyphs: FontGlyph[]): Uint8Array {
 			.i16(50) // yStrikeoutSize
 			.i16(Math.round(characterTop(glyphs, 'x', 438) / 2))
 			.i16(0) // sFamilyClass
-			.write(new Uint8Array(10)) // panose: any
+			// PANOSE: any, except a Latin text font that is monospaced, which some apps look for.
+			.write(monospace ? new Uint8Array([2, 0, 0, 9, 0, 0, 0, 0, 0, 0]) : new Uint8Array(10))
 			.u32(0) // ulUnicodeRange1-4
 			.u32(0)
 			.u32(0)
@@ -314,7 +368,7 @@ function makeOs2(glyphs: FontGlyph[]): Uint8Array {
 			.i16(characterTop(glyphs, 'H', 656)) // sCapHeight
 			.u16(0) // usDefaultChar
 			.u16(0x20) // usBreakChar
-			.u16(0) // usMaxContext: no ligatures or kerning
+			.u16(kerned ? 2 : 0) // usMaxContext: kerning looks at pairs
 			.toUint8Array()
 	);
 }
@@ -513,13 +567,13 @@ function makeName(names: Map<number, string>): Uint8Array {
 		.toUint8Array();
 }
 
-function makePost(): Uint8Array {
+function makePost(monospace: boolean): Uint8Array {
 	return new BinaryWriter()
 		.u32(0x00030000) // version 3: no glyph names
 		.fixed(0) // italicAngle
 		.i16(-75) // underlinePosition
 		.i16(50) // underlineThickness
-		.u32(0) // isFixedPitch
+		.u32(monospace ? 1 : 0) // isFixedPitch
 		.u32(0)
 		.u32(0)
 		.u32(0)
@@ -713,6 +767,93 @@ function makeStat(): Uint8Array {
 			.fixed(weight);
 	});
 	return w.toUint8Array();
+}
+
+/**
+ * Kerning as a GPOS 'kern' feature: one lookup of glyph pairs, each adjusting the first glyph's
+ * advance. The feature is listed for every script, so it applies whatever the text's language.
+ */
+function makeGpos(glyphs: FontGlyph[], pairs: KerningPair[]): Uint8Array {
+	const glyphIds = new Map<number, number>();
+	glyphs.forEach((glyph, id) => {
+		if (glyph.codePoint !== undefined) glyphIds.set(glyph.codePoint, id);
+	});
+	const byFirst = new Map<number, { second: number; value: number }[]>();
+	for (const pair of pairs.slice(0, MAX_KERNING_PAIRS)) {
+		const first = glyphIds.get(pair.left);
+		const second = glyphIds.get(pair.right);
+		const value = Math.round(pair.adjustment * SCALE);
+		if (first === undefined || second === undefined || value === 0) continue;
+		const set = byFirst.get(first) ?? [];
+		set.push({ second, value });
+		byFirst.set(first, set);
+	}
+	const firsts = [...byFirst.keys()].sort((a, b) => a - b);
+
+	// PairPos format 1: a coverage table of first glyphs, then a set of pairs for each.
+	const pairPos = new BinaryWriter();
+	const headerSize = 10 + 2 * firsts.length;
+	pairPos
+		.u16(1) // posFormat
+		.u16(headerSize) // coverageOffset: right after this header
+		.u16(0x0004) // valueFormat1: X_ADVANCE
+		.u16(0) // valueFormat2: nothing
+		.u16(firsts.length);
+	let offset = headerSize + 4 + 2 * firsts.length;
+	const sets = firsts.map((first) =>
+		(byFirst.get(first) ?? []).sort((a, b) => a.second - b.second),
+	);
+	for (const set of sets) {
+		pairPos.u16(offset);
+		offset += 2 + 4 * set.length;
+	}
+	pairPos.u16(1).u16(firsts.length); // coverage format 1
+	for (const first of firsts) pairPos.u16(first);
+	for (const set of sets) {
+		pairPos.u16(set.length);
+		for (const { second, value } of set) pairPos.u16(second).i16(value);
+	}
+	if (pairPos.length > 0xffff) throw new Error('Too many kerning pairs');
+
+	const scripts = ['DFLT', 'cyrl', 'grek', 'latn'];
+	const scriptList = new BinaryWriter().u16(scripts.length);
+	// Every script record points at the same Script table, right after the records.
+	for (const tag of scripts) scriptList.tag(tag).u16(2 + 6 * scripts.length);
+	scriptList
+		.u16(4) // defaultLangSysOffset
+		.u16(0) // langSysCount
+		.u16(0) // lookupOrderOffset
+		.u16(0xffff) // requiredFeatureIndex: none
+		.u16(1)
+		.u16(0); // feature 0: kern
+	const featureList = new BinaryWriter()
+		.u16(1)
+		.tag('kern')
+		.u16(8)
+		.u16(0) // featureParamsOffset
+		.u16(1)
+		.u16(0); // lookup 0
+	const lookupList = new BinaryWriter()
+		.u16(1)
+		.u16(4)
+		.u16(2) // lookupType: pair adjustment
+		.u16(0) // lookupFlag
+		.u16(1)
+		.u16(8) // the subtable, right after this lookup
+		.write(pairPos.toUint8Array());
+	const scriptListOffset = 10;
+	const featureListOffset = scriptListOffset + scriptList.length;
+	const lookupListOffset = featureListOffset + featureList.length;
+	return new BinaryWriter()
+		.u16(1)
+		.u16(0)
+		.u16(scriptListOffset)
+		.u16(featureListOffset)
+		.u16(lookupListOffset)
+		.write(scriptList.toUint8Array())
+		.write(featureList.toUint8Array())
+		.write(lookupList.toUint8Array())
+		.toUint8Array();
 }
 
 function writeSfnt(tables: Record<string, Uint8Array>): Uint8Array<ArrayBuffer> {

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { Glyph } from '../state/types';
 import { characterCodePoint, isPrivateUse } from '../vector-font/characters';
 import { downloadFont, exportFont, fontFileName } from '../vector-font/exportFont';
+import type { Spacing } from '../vector-font/variableFont';
 import { MAX_WEIGHT, MIN_WEIGHT, weightName } from '../vector-font/weight';
 import classes from './ExportDialog.module.scss';
 import { DownloadIcon } from './icons';
@@ -15,7 +16,13 @@ interface ExportDialogProps {
 
 type ExportResult =
 	| { state: 'building' }
-	| { state: 'ready'; data: Uint8Array<ArrayBuffer>; previewFamily: string }
+	| {
+			state: 'ready';
+			data: Uint8Array<ArrayBuffer>;
+			/** The family the font was built as, so a build for other options is not shown. */
+			familyName: string;
+			previewFamily: string;
+	  }
 	| { state: 'failed'; message: string };
 
 const PANGRAM = 'The quick brown fox jumps over the lazy dog';
@@ -57,7 +64,11 @@ export function ExportDialog({ glyphs, familyName, initialWeight, onClose }: Exp
 	const [size, setSize] = useState(48);
 	const [sample, setSample] = useState(() => sampleText(glyphs));
 	const [copied, setCopied] = useState(false);
-	const fileName = fontFileName(familyName);
+	const [spacing, setSpacing] = useState<Spacing>('proportional');
+	// A monospace font gets its own family name, so it can be installed next to the other.
+	const exportedFamily = spacing === 'monospace' ? `${familyName} Mono` : familyName;
+	const fileName = fontFileName(exportedFamily);
+	const ready = result.state === 'ready' && result.familyName === exportedFamily ? result : null;
 
 	useEffect(() => {
 		dialog.current?.showModal();
@@ -68,7 +79,7 @@ export function ExportDialog({ glyphs, familyName, initialWeight, onClose }: Exp
 		let face: FontFace | null = null;
 		(async () => {
 			try {
-				const data = await exportFont(glyphs, { familyName });
+				const data = await exportFont(glyphs, { familyName: exportedFamily, spacing });
 				// A fresh family name for each build, so the browser never shows an older one.
 				const previewFamily = `Hershey export preview ${++previewCount}`;
 				const loaded = await new FontFace(previewFamily, data, {
@@ -77,7 +88,7 @@ export function ExportDialog({ glyphs, familyName, initialWeight, onClose }: Exp
 				if (cancelled) return;
 				face = loaded;
 				document.fonts.add(loaded);
-				setResult({ state: 'ready', data, previewFamily });
+				setResult({ state: 'ready', data, familyName: exportedFamily, previewFamily });
 			} catch (e) {
 				if (cancelled) return;
 				console.error('Font export failed:', e);
@@ -88,17 +99,17 @@ export function ExportDialog({ glyphs, familyName, initialWeight, onClose }: Exp
 			cancelled = true;
 			if (face) document.fonts.delete(face);
 		};
-	}, [glyphs, familyName]);
+	}, [glyphs, exportedFamily, spacing]);
 
 	const css = `@font-face {
-	font-family: ${cssString(familyName)};
+	font-family: ${cssString(exportedFamily)};
 	src: url(${cssString(fileName)}) format('woff2');
 	font-weight: ${MIN_WEIGHT} ${MAX_WEIGHT};
 	font-display: swap;
 }
 
-body {
-	font-family: ${cssString(familyName)};
+${spacing === 'monospace' ? 'code, pre' : 'body'} {
+	font-family: ${cssString(exportedFamily)}, ${spacing === 'monospace' ? 'monospace' : 'sans-serif'};
 	font-weight: ${weight};
 }`;
 
@@ -110,12 +121,12 @@ body {
 	return (
 		<dialog ref={dialog} className={classes.dialog} aria-labelledby={titleId} onClose={onClose}>
 			<header className={classes.header}>
-				<h2 id={titleId}>Export {familyName}</h2>
+				<h2 id={titleId}>Export {exportedFamily}</h2>
 				<p>One variable font file with every weight from Thin (100) to Black (900).</p>
 			</header>
 
 			<div className={classes.preview}>
-				{result.state === 'ready' ? (
+				{ready ? (
 					<textarea
 						className={classes.sample}
 						aria-label="Sample text, in the exported font"
@@ -123,7 +134,7 @@ body {
 						onChange={(e) => setSample(e.target.value)}
 						spellCheck={false}
 						style={{
-							fontFamily: `'${result.previewFamily}'`,
+							fontFamily: `'${ready.previewFamily}'`,
 							fontWeight: weight,
 							fontSize: `${size}px`,
 						}}
@@ -139,6 +150,28 @@ body {
 					</p>
 				)}
 			</div>
+
+			<fieldset className={classes.spacing}>
+				<legend>Spacing</legend>
+				<label>
+					<input
+						type="radio"
+						name="spacing"
+						checked={spacing === 'proportional'}
+						onChange={() => setSpacing('proportional')}
+					/>
+					Proportional, with kerning <small>for body text</small>
+				</label>
+				<label>
+					<input
+						type="radio"
+						name="spacing"
+						checked={spacing === 'monospace'}
+						onChange={() => setSpacing('monospace')}
+					/>
+					Monospace <small>every glyph equally wide, for code and tables</small>
+				</label>
+			</fieldset>
 
 			<div className={classes.controls}>
 				<label className={classes.control}>
@@ -194,13 +227,13 @@ body {
 				<button
 					type="button"
 					className={classes.primaryButton}
-					disabled={result.state !== 'ready'}
+					disabled={!ready}
 					onClick={() => {
-						if (result.state === 'ready') downloadFont(result.data, fileName);
+						if (ready) downloadFont(ready.data, fileName);
 					}}
 				>
 					<DownloadIcon /> Download {fileName}
-					{result.state === 'ready' && ` (${(result.data.length / 1024).toFixed(1)} KB)`}
+					{ready && ` (${(ready.data.length / 1024).toFixed(1)} KB)`}
 				</button>
 			</footer>
 		</dialog>

@@ -39,3 +39,28 @@ test('previews and exports a variable WOFF2 font that renders at every weight', 
 	expect(widths[400]).toBeLessThan(widths[700]);
 	expect(widths[700]).toBeLessThan(widths[900]);
 });
+
+test('exports a monospace font in which every glyph is equally wide', async ({ page }) => {
+	await page.goto('/font-futural.html');
+	await page.getByRole('button', { name: 'Export WOFF2' }).click();
+	const dialog = page.getByRole('dialog');
+	await dialog.getByRole('radio', { name: /Monospace/ }).check();
+	await expect(dialog.getByRole('heading')).toHaveText('Export Hershey Futural Mono');
+	const download = dialog.getByRole('button', { name: /^Download HersheyFuturalMono\[wght\]/ });
+	await expect(download).toBeEnabled();
+
+	// The preview is drawn in the font that will be downloaded.
+	const sample = dialog.getByRole('textbox', { name: /Sample text/ });
+	const widths = await sample.evaluate((textarea: HTMLTextAreaElement) => {
+		const canvas = document.createElement('canvas').getContext('2d');
+		if (!canvas) throw new Error('No canvas');
+		const style = getComputedStyle(textarea);
+		canvas.font = `${style.fontWeight} 100px ${style.fontFamily}`;
+		return ['iiii', 'WWWW', 'mmmm'].map((text) => canvas.measureText(text).width);
+	});
+	expect(new Set(widths.map((w) => Math.round(w))).size).toBe(1);
+
+	const downloadPromise = page.waitForEvent('download');
+	await download.click();
+	expect((await downloadPromise).suggestedFilename()).toBe('HersheyFuturalMono[wght].woff2');
+});

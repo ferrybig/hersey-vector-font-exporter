@@ -1,7 +1,10 @@
 import type { Glyph } from '../state/types';
 import { buildVariableFont, type VariableFontOptions } from './variableFont';
 
-/** Builds the variable font, with every weight from Thin to Black, as a WOFF2 file. */
+/**
+ * Builds the variable font, with every weight from Thin to Black, as a WOFF2 file: kerned, or
+ * monospaced if the options ask for it.
+ */
 export async function exportFont(
 	glyphs: Glyph[],
 	options: VariableFontOptions,
