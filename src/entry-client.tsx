@@ -22,7 +22,8 @@ if (rootElement) {
 		state.glyphsList.push(i);
 	}
 	for (const example of exampleElements) {
-		state.examples.push(example.getAttribute("href")!);
+		const href = example.getAttribute('href');
+		if (href) state.examples.push(href);
 	}
 	hydrateRoot(
 		rootElement,

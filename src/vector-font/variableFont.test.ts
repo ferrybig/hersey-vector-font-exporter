@@ -62,6 +62,9 @@ describe('buildVariableFont', () => {
 		]);
 		expect(font.tables.os2.usWeightClass).toBe(400);
 		expect(font.names.fontFamily.en).toBe('Test');
+		// The Hershey distribution asks for this acknowledgement to travel with the font data.
+		expect(font.names.copyright.en).toContain('Dr. A. V. Hershey');
+		expect(font.names.license.en).toContain('James Hurt');
 	});
 
 	it('draws every weight by blending the Regular outline with the Thin or Black one', () => {
@@ -116,7 +119,7 @@ describe('buildVariableFont', () => {
 
 describe('jhf files', () => {
 	it('joins glyphs that are hard-wrapped at 72 characters', () => {
-		const long = '12345 40G]' + 'RF'.repeat(39);
+		const long = `12345 40G]${'RF'.repeat(39)}`;
 		const wrapped = `12345  1JZ\n${long.slice(0, 72)}\n${long.slice(72)}\n`;
 		expect(splitJhf(wrapped)).toEqual(['12345  1JZ', long]);
 	});

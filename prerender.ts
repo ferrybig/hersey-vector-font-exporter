@@ -10,8 +10,7 @@ const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 async function renderPage(template: Promise<string>, p: string, state: Promise<unknown>) {
 	try {
 		const rendered = await render(await state);
-		const html = (await template)
-			.replace(`<!--app-html-->`, rendered ?? '');
+		const html = (await template).replace(`<!--app-html-->`, rendered ?? '');
 		await fs.writeFile(path.join(__dirname, 'dist', 'static', p), html);
 		console.log(`Prerendered: ${p}`);
 	} catch (err) {
@@ -26,7 +25,6 @@ async function readTemplate(): Promise<string> {
 
 const templatePromise = readTemplate();
 const pagesConfigPromise = pages();
-
 
 try {
 	await fs.rm('dist/static', { recursive: true });
@@ -54,8 +52,8 @@ for (const r of res) {
 	total++;
 }
 
-if(error === 0) {
-	console.log(total +  " rendered");
+if (error === 0) {
+	console.log(`${total} rendered`);
 } else {
-	console.error(total + " rendered, where " + error + " in error")
+	console.error(`${total} rendered, where ${error} in error`);
 }

@@ -43,7 +43,9 @@ export function createStore<T>(
 		if (memoList[0] !== props.children) {
 			// eslint-disable-next-line react-compiler/react-compiler
 			memoList[0] = props.children;
-			result = memoList[1] = <context.Provider value={store}>{props.children}</context.Provider>;
+			result = memoList[1] = (
+				<context.Provider value={store}>{props.children}</context.Provider>
+			);
 		} else {
 			result = memoList[1];
 		}

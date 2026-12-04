@@ -23,4 +23,4 @@ export interface UseSelector<T, U, Args extends any[]> {
 	reducer: (state: T, ...args: Args) => U;
 }
 
-export type UseReset = () => () => void
+export type UseReset = () => () => void;

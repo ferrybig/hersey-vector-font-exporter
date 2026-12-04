@@ -32,30 +32,31 @@ function indexPage(): State {
 	state.glyphsList.push(1);
 	state.glyphsById[0] = {
 		value: '12345 22G]KFK[ RKFLFL[K[ RYFXFX[Y[ RYFY[ RLPXP RLQXQ',
-		character: 'H'
-	}
+		character: 'H',
+	};
 	state.glyphsById[1] = {
 		value: '12345 22G]KFK[ RKFLFL[K[ RYFXFX[Y[ RYFY[ RLPXP RLQXQ',
-		character: 'I'
-	}
+		character: 'I',
+	};
 	return state;
 }
 
 function addExamples(base: State, examples: string[]): State {
 	return {
 		...base,
-		examples
-	}
+		examples,
+	};
 }
 
 export async function pages(): Promise<Record<string, () => Promise<State>>> {
 	const files = await fs.readdir('hershey');
 	const jhfFiles = files.filter((file) => file.endsWith('.jhf'));
 	const map: Record<string, () => Promise<State>> = {};
-	const examples = jhfFiles.map(e => `font-${e.replace(/.jhf$/, '.html')}`);
+	const examples = jhfFiles.map((e) => `font-${e.replace(/.jhf$/, '.html')}`);
 	map['index.html'] = () => Promise.resolve(addExamples(indexPage(), examples));
 	for (const filename of jhfFiles) {
-		map[`font-${filename.replace(/.jhf$/, '.html')}`] = async () => addExamples(await processFile(`hershey/${filename}`), examples);
+		map[`font-${filename.replace(/.jhf$/, '.html')}`] = async () =>
+			addExamples(await processFile(`hershey/${filename}`), examples);
 	}
 	return map;
 }

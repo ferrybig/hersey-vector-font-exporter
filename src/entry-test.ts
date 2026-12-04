@@ -1,10 +1,6 @@
-import { expect } from "vitest";
+import { expect } from 'vitest';
 
-function toEqualSet<T>(
-	this: { isNot: boolean },
-	received: Set<T> | T[],
-	expected: Set<T>
-) {
+function toEqualSet<T>(this: { isNot: boolean }, received: Set<T> | T[], expected: Set<T>) {
 	//const { isNot } = this;
 
 	if (Array.isArray(received)) {
@@ -25,19 +21,19 @@ function toEqualSet<T>(
 	if (!missingValues.length && !unwantedValues.length) {
 		return {
 			pass: true,
-			message: () => "",
+			message: () => '',
 		};
 	} else {
-		let message = "";
+		let message = '';
 		if (missingValues.length) {
 			message += `\nThe received Set misses ${missingValues.length} value(s) from the expected one:`;
-			for (const value of missingValues) message += "\n- " + value;
-			message += "\n";
+			for (const value of missingValues) message += `\n- ${value}`;
+			message += '\n';
 		}
 		if (unwantedValues.length) {
 			message += `\nThe received Set contains ${unwantedValues.length} additional value(s) not found in the expected one:`;
-			for (const value of unwantedValues) message += "\n- " + value;
-			message += "\n";
+			for (const value of unwantedValues) message += `\n- ${value}`;
+			message += '\n';
 		}
 		return {
 			pass: false,

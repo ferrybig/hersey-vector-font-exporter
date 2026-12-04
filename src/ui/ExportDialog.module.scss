@@ -1,0 +1,139 @@
+$accent: oklch(0.55 0.15 40);
+
+.dialog {
+	width: min(760px, calc(100vw - 2rem));
+	max-height: calc(100vh - 2rem);
+	box-sizing: border-box;
+	padding: 1.5rem;
+	border: 1px solid #666;
+	border-radius: 10px;
+	background-color: Canvas;
+	color: CanvasText;
+	text-align: left;
+	box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+
+	&::backdrop {
+		background-color: rgba(0, 0, 0, 0.55);
+	}
+}
+
+.header {
+	h2 {
+		margin: 0;
+		font-size: 1.4rem;
+	}
+	p {
+		margin: 0.25rem 0 1rem;
+		opacity: 0.75;
+	}
+}
+
+.preview {
+	border: 1px solid #8884;
+	border-radius: 8px;
+	min-height: 9rem;
+	display: flex;
+}
+
+.sample {
+	flex: 1;
+	box-sizing: border-box;
+	min-height: 9rem;
+	max-height: 40vh;
+	padding: 0.75rem 1rem;
+	border: none;
+	border-radius: 8px;
+	background: transparent;
+	color: inherit;
+	line-height: 1.25;
+	resize: vertical;
+	field-sizing: content;
+}
+
+.status {
+	margin: auto;
+	opacity: 0.75;
+}
+
+.controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.5rem 2rem;
+	margin: 1rem 0;
+}
+
+.control {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.6rem;
+
+	input {
+		width: 10rem;
+		accent-color: $accent;
+	}
+}
+
+.value {
+	min-width: 8.5em;
+	font-variant-numeric: tabular-nums;
+	opacity: 0.8;
+}
+
+.cssSection {
+	margin-bottom: 1.25rem;
+}
+
+.cssHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 1rem;
+	margin-bottom: 0.4rem;
+	font-size: 0.95rem;
+}
+
+.css {
+	margin: 0;
+	padding: 0.75rem 1rem;
+	border-radius: 8px;
+	background-color: #8882;
+	font-size: 0.85rem;
+	tab-size: 4;
+	overflow-x: auto;
+}
+
+.footer {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+}
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.45rem 1rem;
+	border: 1px solid #8888;
+	border-radius: 6px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.primaryButton {
+	composes: button;
+	border-color: transparent;
+	background-color: $accent;
+	color: white;
+
+	&:hover:not(:disabled) {
+		background-color: oklch(0.62 0.15 40);
+		border-color: transparent;
+	}
+	&:disabled {
+		opacity: 0.5;
+		cursor: progress;
+	}
+}

@@ -13,9 +13,10 @@ export function buildStore<T>(initialState: T): Store<T> {
 	let listenerState: 0 | 1 | 2 = 0;
 	const getState = () => state;
 	const setState = (newStateOrFunction: SetStateAction<T>) => {
-		const newState = typeof newStateOrFunction === 'function'
-			? (newStateOrFunction as (prevState: T) => T)(state)
-			: newStateOrFunction;
+		const newState =
+			typeof newStateOrFunction === 'function'
+				? (newStateOrFunction as (prevState: T) => T)(state)
+				: newStateOrFunction;
 		if (newState === state) return;
 		state = newState;
 		if (listenerState === 0) {

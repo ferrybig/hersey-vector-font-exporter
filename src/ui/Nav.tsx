@@ -5,6 +5,7 @@ import {
 	useMemo,
 	useReducer,
 	useRef,
+	useState,
 } from 'react';
 import {
 	useAdvancedEditorMode,
@@ -18,9 +19,9 @@ import {
 	useSetAdvancedEditorMode,
 	useSetFontWeight,
 } from '../state';
-import { downloadFont, exportFont, fontFileName } from '../vector-font/exportFont';
 import { familyNameFromFile, jhfToGlyphs } from '../vector-font/jhf';
 import { MAX_WEIGHT, MIN_WEIGHT, WEIGHT_NAMES, weightName } from '../vector-font/weight';
+import { ExportDialog } from './ExportDialog';
 import {
 	ChevronIcon,
 	CodeIcon,
@@ -49,6 +50,8 @@ export function Nav() {
 	const glyphList = useGlyphList();
 	const glyphsById = useGlyphsById();
 	const fileInput = useRef<HTMLInputElement>(null);
+	const [exporting, setExporting] = useState(false);
+	const glyphs = useMemo(() => glyphList.map((id) => glyphsById[id]), [glyphList, glyphsById]);
 	const [openedMenu, updateOpenedMenu] = useReducer<Menu | null, [Menu | null]>(
 		(state, action) => (action === state ? null : action),
 		null,
@@ -118,17 +121,6 @@ export function Nav() {
 		}
 	}
 
-	async function exportWoff2() {
-		try {
-			const glyphs = glyphList.map((id) => glyphsById[id]);
-			const data = await exportFont(glyphs, { familyName: fontName });
-			downloadFont(data, fontFileName(fontName));
-		} catch (e) {
-			console.error('Font export failed:', e);
-			alert(`Font export failed: ${e instanceof Error ? e.message : String(e)}`);
-		}
-	}
-
 	return (
 		<nav className={classes.bar}>
 			<ul className={classes.nav}>
@@ -164,10 +156,10 @@ export function Nav() {
 							<button
 								type="button"
 								className={classes.dropdownLink}
-								onClick={exportWoff2}
+								onClick={() => setExporting(true)}
 								title="One file with every weight from Thin (100) to Black (900)"
 							>
-								<DownloadIcon /> Export variable WOFF2
+								<DownloadIcon /> Export variable WOFF2…
 							</button>
 						</li>
 					</ul>
@@ -260,7 +252,7 @@ export function Nav() {
 					<button
 						type="button"
 						className={classes.navButtonPrimary}
-						onClick={exportWoff2}
+						onClick={() => setExporting(true)}
 						title="One file with every weight from Thin (100) to Black (900)"
 					>
 						<DownloadIcon /> Export WOFF2
@@ -268,7 +260,7 @@ export function Nav() {
 				</li>
 				<li className={classes.navItem}>
 					<a
-						href="https://github.com/ferrybig/hershey-font-builder"
+						href="https://github.com/ferrybig/hersey-vector-font-exporter"
 						className={classes.iconButton}
 						title="Source code"
 					>
@@ -285,6 +277,14 @@ export function Nav() {
 				hidden
 				onChange={openFiles}
 			/>
+			{exporting && (
+				<ExportDialog
+					glyphs={glyphs}
+					familyName={fontName}
+					initialWeight={fontWeight}
+					onClose={() => setExporting(false)}
+				/>
+			)}
 		</nav>
 	);
 }

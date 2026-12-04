@@ -9,12 +9,12 @@ import {
 	useUpdateGlyphCharacter,
 	useUpdateGlyphValue,
 } from '../state';
+import { displayCharacter } from '../vector-font/characters';
 import {
 	useParsedPathToPenSvgPath,
 	useParsedPathToSvgPath,
 	useParsePath,
 } from '../vector-font/parser';
-import { displayCharacter } from '../vector-font/characters';
 import { penColor } from './colors';
 import classes from './Glyph.module.scss';
 
@@ -33,7 +33,8 @@ export function Glyph({ itemId }: Glyph) {
 	const parsedRaw = useParsePath(value);
 	const parsed = useDeferredValue(parsedRaw);
 	const renderThickness = useDeferredValue(renderThicknessRaw);
-	const isLoading = isInViewport && (parsedRaw !== parsed || renderThicknessRaw !== renderThickness);
+	const isLoading =
+		isInViewport && (parsedRaw !== parsed || renderThicknessRaw !== renderThickness);
 
 	//const hersheyMoveCommands = useParsedPathToSvgPath(parsed.nodes, true);
 	const hersheyLineCommands = useParsedPathToSvgPath(parsed.nodes, false);
@@ -51,7 +52,12 @@ export function Glyph({ itemId }: Glyph) {
 	return (
 		<div className={classes.root}>
 			<div className={isLoading ? classes.svgContainerLoading : classes.svgContainer}>
-				<svg className={classes.svg} viewBox="-20 -20 40 40" role="presentation" ref={svgRef}>
+				<svg
+					className={classes.svg}
+					viewBox="-20 -20 40 40"
+					role="presentation"
+					ref={svgRef}
+				>
 					<g>
 						<path d={penPath} fillRule="nonzero" stroke="none" fill="currentColor" />
 						{advancedEditorMode && (

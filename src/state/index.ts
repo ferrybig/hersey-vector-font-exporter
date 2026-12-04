@@ -38,7 +38,7 @@ export const useUpdateGlyphCharacter = makeAction(
 				},
 			};
 		}
-		throw new Error('Glyph not found: ' + itemId);
+		throw new Error(`Glyph not found: ${itemId}`);
 	},
 );
 export const useUpdateGlyphValue = makeAction(
@@ -56,7 +56,7 @@ export const useUpdateGlyphValue = makeAction(
 				},
 			};
 		}
-		throw new Error('Glyph not found: ' + itemId);
+		throw new Error(`Glyph not found: ${itemId}`);
 	},
 );
 export const useAddGlyph = makeAction(
@@ -75,7 +75,7 @@ export const useAddGlyph = makeAction(
 				glyphsList: [...state.glyphsList, itemId],
 			};
 		}
-		throw new Error('Glyph already exists: ' + itemId);
+		throw new Error(`Glyph already exists: ${itemId}`);
 	},
 );
 export const useAddEmptyGlyph = makeAction(store, (state: State) => {

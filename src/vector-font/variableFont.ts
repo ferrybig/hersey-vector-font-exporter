@@ -451,17 +451,33 @@ function makeGlyfAndLoca(glyphs: FontGlyph[]) {
 	return { glyf: glyf.toUint8Array(), loca: loca.toUint8Array() };
 }
 
+/**
+ * The Hershey fonts are in the public domain, but their distribution asks that these
+ * acknowledgements travel with the font data, so every exported font carries them.
+ */
+export const HERSHEY_ACKNOWLEDGEMENT =
+	'The Hershey Fonts were originally created by Dr. A. V. Hershey while working at the ' +
+	'U. S. National Bureau of Standards. The format of the font data was originally created by ' +
+	'James Hurt, Cognition, Inc.';
+
 /** Records in the name table, all written for Windows in US English. */
 function makeNames(familyName: string): Map<number, string> {
 	const family = familyName.trim() || 'Hershey';
 	const postScriptFamily = family.replace(/[^A-Za-z0-9-]/g, '').slice(0, 50) || 'Hershey';
 	const names = new Map<number, string>([
+		[0, HERSHEY_ACKNOWLEDGEMENT], // copyright notice
 		[1, family],
 		[2, 'Regular'],
 		[3, `${postScriptFamily}-Regular;1.000`],
 		[4, `${family} Regular`],
 		[5, 'Version 1.000'],
 		[6, `${postScriptFamily}-Regular`],
+		[10, 'Made with the Hershey vector font exporter, drawing each stroke with a round pen.'],
+		[13, `Public domain. ${HERSHEY_ACKNOWLEDGEMENT}`], // license description
+		[
+			14,
+			'https://github.com/ferrybig/hersey-vector-font-exporter/blob/master/hershey/README.md',
+		],
 		[25, postScriptFamily], // variations PostScript name prefix
 		[WEIGHT_AXIS_NAME_ID, 'Weight'],
 	]);

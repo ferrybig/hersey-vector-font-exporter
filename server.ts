@@ -44,8 +44,7 @@ app.use(async (req, res) => {
 		const config = await pageConfig();
 		const rendered = await render(config);
 
-		const html = template
-			.replace(`<!--app-html-->`, rendered ?? '');
+		const html = template.replace(`<!--app-html-->`, rendered ?? '');
 
 		res.status(200).set({ 'Content-Type': 'text/html' }).send(html);
 	} catch (e) {

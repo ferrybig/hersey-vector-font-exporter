@@ -1,10 +1,19 @@
 import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
 
-test('exports a variable WOFF2 font that the browser renders at every weight', async ({ page }) => {
+test('previews and exports a variable WOFF2 font that renders at every weight', async ({
+	page,
+}) => {
 	await page.goto('/font-futural.html');
-	const downloadPromise = page.waitForEvent('download');
 	await page.getByRole('button', { name: 'Export WOFF2' }).click();
+	const dialog = page.getByRole('dialog', { name: 'Export Hershey Futural' });
+	await expect(dialog.getByRole('textbox', { name: /Sample text/ })).toHaveValue(
+		'The quick brown fox jumps over the lazy dog',
+	);
+	await expect(dialog.getByText('font-weight: 100 900;')).toBeVisible();
+
+	const downloadPromise = page.waitForEvent('download');
+	await dialog.getByRole('button', { name: /^Download/ }).click();
 	const download = await downloadPromise;
 	expect(download.suggestedFilename()).toBe('HersheyFutural[wght].woff2');
 

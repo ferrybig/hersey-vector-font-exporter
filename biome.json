@@ -1,7 +1,15 @@
 {
 	"$schema": "https://biomejs.dev/schemas/2.3.8/schema.json",
-	"assist": { "actions": { "source": { "organizeImports": "on" } } },
-	"files": { "includes": ["**", "!dist", "!node_modules"] },
+	"assist": {
+		"actions": {
+			"source": {
+				"organizeImports": "on"
+			}
+		}
+	},
+	"files": {
+		"includes": ["**"]
+	},
 	"formatter": {
 		"enabled": true,
 		"indentStyle": "tab",
@@ -19,5 +27,10 @@
 			"quoteStyle": "single",
 			"semicolons": "always"
 		}
+	},
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
 	}
 }

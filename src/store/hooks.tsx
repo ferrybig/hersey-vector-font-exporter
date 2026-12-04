@@ -62,9 +62,7 @@ export function makeSelector<T, U, A extends any[]>(
 	return useSelector;
 }
 
-export function makeReset<T>(
-	store: StoreBuilderContext<T>,
-): UseReset {
+export function makeReset<T>(store: StoreBuilderContext<T>): UseReset {
 	function useReset() {
 		const memoList = useMemoCache(2);
 		const state = use(store.context);
